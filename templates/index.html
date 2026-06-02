@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🦐 审核虾 - 多平台内容审核系统</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 顶部导航 -->
+        <header class="header">
+            <div class="logo">
+                <span class="logo-icon">🦐</span>
+                <div class="logo-text">
+                    <h1>审核虾</h1>
+                    <span class="tagline">8维14项 · 全量审核引擎</span>
+                </div>
+            </div>
+            <div class="header-badges">
+                <span class="badge badge-blue">抖音</span>
+                <span class="badge badge-red">小红书</span>
+                <span class="badge badge-green">公众号</span>
+            </div>
+        </header>
+
+        <!-- 禁娱日提醒 -->
+        <div class="memorial-bar" id="memorialBar">
+            <div class="memorial-date" id="memorialDate"></div>
+            <div class="memorial-status" id="memorialStatus"></div>
+        </div>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 左侧：输入区 -->
+            <section class="input-panel" id="inputPanel">
+                <h2 class="panel-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                    提交内容
+                </h2>
+
+                <!-- 平台选择 -->
+                <div class="form-group">
+                    <label class="form-label">📱 目标平台</label>
+                    <div class="platform-selector">
+                        <select id="platformSelect" class="platform-select">
+                            <option value="">— 请选择平台 —</option>
+                            <option value="douyin">🎵 抖音</option>
+                            <option value="xhs">📕 小红书</option>
+                            <option value="gzh">📢 公众号</option>
+                        </select>
+                        <div class="platform-hint" id="platformHint">选择平台后显示专属标准</div>
+                    </div>
+                </div>
+
+                <!-- 内容类型切换 -->
+                <div class="form-group">
+                    <label class="form-label">📝 内容类型</label>
+                    <div class="type-tabs">
+                        <button class="type-tab active" data-type="text" onclick="switchType('text')">
+                            <span class="tab-icon">📄</span> 文案
+                        </button>
+                        <button class="type-tab" data-type="image" onclick="switchType('image')">
+                            <span class="tab-icon">🖼️</span> 图片
+                        </button>
+                        <button class="type-tab" data-type="video" onclick="switchType('video')">
+                            <span class="tab-icon">🎬</span> 视频
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 文案输入区 -->
+                <div class="form-group content-area" id="textArea">
+                    <label class="form-label">✍️ 粘贴文案内容（第一句话将自动识别为标题）</label>
+                    <textarea id="textContent" class="text-input"
+                              placeholder="在此粘贴你的文章/文案内容...&#10;&#10;支持：&#10;• 抖音口播稿（200-400字）&#10;• 小红书正文（300-500字）&#10;• 公众号文章（短文≤500 / 长文1500-3000）"
+                              oninput="autoExtractTitle(); updateCharCount()"></textarea>
+                    <!-- 标题预览 -->
+                    <div class="title-preview hidden" id="titlePreview">
+                        <span class="title-label">📌 识别标题：</span>
+                        <span class="title-text" id="extractedTitle"></span>
+                    </div>
+                    <div class="char-count"><span id="charCount">0</span> 字</div>
+
+                    <!-- 标签输入 -->
+                    <div style="margin-top:8px;">
+                        <label class="form-label" style="font-size:12px;color:#888;">🏷️ 标签（选填，#号分隔，用于关键词覆盖检测）</label>
+                        <input type="text" id="tagInput" class="tag-input"
+                               placeholder="#广州打车优惠 #阳光出行 #上下班打车攻略"
+                               oninput="updateTagPreview()">
+                        <div class="tag-preview hidden" id="tagPreview"></div>
+                    </div>
+                </div>
+
+                <!-- 图片上传区 -->
+                <div class="form-group content-area hidden" id="imageArea">
+                    <label class="form-label">🖼️ 上传图片 <span class="upload-hint-inline">（可上传多张，最多9张）</span></label>
+                    <div class="upload-zone" id="imageUploadZone">
+                        <input type="file" id="imageFile" accept="image/*" multiple onchange="handleFileSelect(this, 'image')" hidden>
+                        <div class="upload-placeholder" id="imagePlaceholder" onclick="document.getElementById('imageFile').click()">
+                            <div class="upload-icon">📷</div>
+                            <p>点击或拖拽上传图片</p>
+                            <p class="upload-hint">支持 JPG / PNG / WebP / GIF（最多9张）</p>
+                        </div>
+                        <div class="preview-grid hidden" id="imagePreviewContainer"></div>
+                    </div>
+                    <div class="image-count" id="imageCount"></div>
+                </div>
+
+                <!-- 视频上传区 -->
+                <div class="form-group content-area hidden" id="videoArea">
+                    <label class="form-label">🎬 上传视频</label>
+                    <div class="upload-zone" id="videoUploadZone" onclick="document.getElementById('videoFile').click()">
+                        <input type="file" id="videoFile" accept="video/*" onchange="handleFileSelect(this, 'video')" hidden>
+                        <div class="upload-placeholder" id="videoPlaceholder">
+                            <div class="upload-icon">🎥</div>
+                            <p>点击或拖拽上传视频</p>
+                            <p class="upload-hint">支持 MP4 / MOV / AVI（建议竖屏9:16）</p>
+                        </div>
+                        <div class="preview-container hidden" id="videoPreviewContainer">
+                            <video id="videoPreview" class="preview-video" controls></video>
+                            <div class="video-info" id="videoInfo"></div>
+                            <button class="remove-btn" onclick="removeFile('video')">×</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 提交按钮 -->
+                <button class="submit-btn" id="submitBtn" onclick="submitReview()">
+                    <span class="btn-icon">🔍</span>
+                    开始审核
+                </button>
+            </section>
+
+            <!-- 右侧：结果展示区 -->
+            <section class="result-panel" id="resultPanel">
+                <div class="result-empty" id="resultEmpty">
+                    <div class="empty-icon">🔬</div>
+                    <h3>等待审核</h3>
+                    <p>选择平台、输入内容后<br>点击「开始审核」查看结果</p>
+                </div>
+
+                <!-- 加载状态 -->
+                <div class="result-loading hidden" id="resultLoading">
+                    <div class="loading-spinner"></div>
+                    <p>审核中，正在逐维度扫描...</p>
+                    <div class="loading-steps">
+                        <div class="loading-step" id="step1">✅ 政治合规检测</div>
+                        <div class="loading-step pending" id="step2">⏳ 内容质量分析</div>
+                        <div class="loading-step pending" id="step3">⏳ 违禁词扫描</div>
+                        <div class="loading-step pending" id="step4">⏳ 平台专项检查</div>
+                        <div class="loading-step pending" id="step5">⏳ 生成报告...</div>
+                    </div>
+                </div>
+
+                <!-- 结果内容 -->
+                <div class="result-content hidden" id="resultContent">
+                    <!-- 长图导出按钮 -->
+                    <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
+                        <button class="export-btn" onclick="generateLongImage(this)" id="exportBtn">
+                            📷 生成长图
+                        </button>
+                    </div>
+
+                    <!-- 截图区域（长图内容） -->
+                    <div id="captureArea">
+                    <!-- 判定头部 -->
+                    <div class="verdict-card" id="verdictCard">
+                        <div class="verdict-badge" id="verdictBadge">✅ 通过</div>
+                        <div class="verdict-text" id="verdictText"></div>
+                    </div>
+
+                    <!-- 统计概览 -->
+                    <div class="stats-row" id="statsRow">
+                        <div class="stat-item stat-p0" id="statP0">
+                            <span class="stat-num">0</span>
+                            <span class="stat-label">P0 致命</span>
+                        </div>
+                        <div class="stat-item stat-p1" id="statP1">
+                            <span class="stat-num">0</span>
+                            <span class="stat-label">P1 重要</span>
+                        </div>
+                        <div class="stat-item stat-p2" id="statP2">
+                            <span class="stat-num">0</span>
+                            <span class="stat-label">P2 优化</span>
+                        </div>
+                    </div>
+
+                    <!-- 问题列表 -->
+                    <div class="issues-section" id="issuesSection">
+                        <h3 class="issues-title">📋 问题清单</h3>
+                        <div id="issuesList"></div>
+                    </div>
+
+                    <!-- 检查清单 -->
+                    <div class="checklist-section" id="checklistSection">
+                        <h3 class="checklist-title">✅ 全量检查清单</h3>
+                        <table class="checklist-table" id="checklistTable">
+                        </table>
+                    </div>
+
+                    <!-- 平台专项 -->
+                    <div class="platform-section" id="platformSection">
+                        <h3 class="platform-title" id="platformTitle">📌 平台专项</h3>
+                        <div id="platformChecks"></div>
+                    </div>
+
+                    <!-- 关键词搜索审核 -->
+                    <div class="keyword-section hidden" id="keywordSection">
+                        <h3 class="keyword-title">🔍 关键词搜索审核</h3>
+                        <div id="keywordCoverage"></div>
+                    </div>
+                    </div><!-- /captureArea -->
+                </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js"></script>
+    <script src="/static/app.js?v=202605251850"></script>
+</body>
+</html>
